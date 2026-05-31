@@ -198,6 +198,8 @@ function createCollapsibleSubSection(label, isCollapsed = true) {
 function renderResults() {
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
+    // Clear DOM cache when re-rendering
+    for (const key in domCache) delete domCache[key];
 
     // Profile Panel
     const profile = document.createElement('div');
@@ -604,37 +606,62 @@ function calculateAge(dobStr) {
     };
 }
 
+// Performance-optimized update loop
+const domCache = {};
+const MS_PER_SEC = 1000;
+const MS_PER_MIN = 60000;
+const MS_PER_HOUR = 3600000;
+const MS_PER_DAY = 86400000;
+const MS_PER_WEEK = 604800000;
+const MS_PER_MONTH = 2629800000;
+const MS_PER_YEAR = 31557600000;
+
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
+    if (!state.user.dob) return;
+
+    const dob = new Date(state.user.dob);
+    const dobTs = dob.getTime();
+    const bornDay = dob.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    const formatter = new Intl.NumberFormat('en-US');
+
+    if (state.updateInterval) clearInterval(state.updateInterval);
+
+    state.updateInterval = setInterval(() => {
+        const diff = Date.now() - dobTs;
         const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+        const update = (id, val) => {
+            if (!(id in domCache)) domCache[id] = document.getElementById(id);
+            const el = domCache[id];
+            if (el && el.textContent !== val) el.textContent = val;
+        };
 
-        const mins = diff / 60000, days = diff / 86400000;
-        update('est-heart', formatLarge(mins * 72));
-        update('est-breaths', formatLarge(mins * 14));
-        update('est-sleep', formatLarge(days * 8));
-        update('est-eat', formatLarge(days * 1.5));
+        const mins = diff / MS_PER_MIN;
+        const days = diff / MS_PER_DAY;
 
-        update('est-blinks', formatLarge(days * 15 * 60 * 16));
+        update('val-seconds', formatter.format(Math.floor(diff / MS_PER_SEC)));
+        update('val-years', String(age.years));
+        update('val-months', formatter.format(Math.floor(diff / MS_PER_MONTH)));
+        update('val-weeks', formatter.format(Math.floor(diff / MS_PER_WEEK)));
+        update('val-days', formatter.format(Math.floor(days)));
+        update('val-hours', formatter.format(Math.floor(diff / MS_PER_HOUR)));
+        update('val-minutes', formatter.format(Math.floor(mins)));
+        update('val-born-day', bornDay);
+
+        update('est-heart', formatLarge(mins * 72, formatter));
+        update('est-breaths', formatLarge(mins * 14, formatter));
+        update('est-sleep', formatLarge(days * 8, formatter));
+        update('est-eat', formatLarge(days * 1.5, formatter));
+        update('est-blinks', formatLarge(days * 15 * 60 * 16, formatter));
     }, 1000);
 }
 
-function formatLarge(num) {
+function formatLarge(num, formatter) {
     if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
     if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
     if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    const floorNum = Math.floor(num);
+    return formatter ? formatter.format(floorNum) : floorNum.toLocaleString();
 }
 
 function getZodiac(date) {
