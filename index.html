@@ -31,16 +31,16 @@
                 <div class="card">
                     <h3 class="auth-header">AUTHENTICATION REQUIRED</h3>
                     <div class="form-field-wrapper">
-                        <label for="user-name" class="item-subtitle">Persons Name</label>
-                        <input type="text" id="user-name" class="input-field" placeholder="Name" required>
+                        <label for="user-name" class="item-subtitle">Person's Name</label>
+                        <input type="text" id="user-name" class="input-field" placeholder="Name" required autocomplete="name">
                     </div>
                     <div class="form-field-wrapper">
                         <label for="user-dob" class="item-subtitle">Date Of Birth</label>
-                        <input type="date" id="user-dob" class="input-field" required>
+                        <input type="date" id="user-dob" class="input-field" required autocomplete="bday">
                     </div>
                     <div class="form-field-wrapper">
-                        <label for="user-gender" class="item-subtitle">Gender  (OPTIONAL)</label>
-                        <select id="user-gender" class="input-field">
+                        <label for="user-gender" class="item-subtitle">Gender (OPTIONAL)</label>
+                        <select id="user-gender" class="input-field" autocomplete="sex">
                             <option value="">SELECT...</option>
                             <option value="MALE">MALE</option>
                             <option value="FEMALE">FEMALE</option>
@@ -49,7 +49,7 @@
                     </div>
                     <div class="form-field-wrapper">
                         <label for="user-country" class="item-subtitle">Country (OPTIONAL)</label>
-                        <input type="text" id="user-country" class="input-field" placeholder="IRELAND, EU">
+                        <input type="text" id="user-country" class="input-field" placeholder="IRELAND, EU" autocomplete="country-name">
                     </div>
                     <div class="form-field-wrapper">
                         <label for="user-pic" class="item-subtitle">Selfie Pic</label>

@@ -131,6 +131,26 @@ header {
     transition: box-shadow 0.2s ease;
 }
 
+button.section-label {
+    width: calc(100% - 32px);
+    display: flex;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-left: 3px solid var(--md-sys-color-primary);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+button.section-label:hover {
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.1), transparent);
+}
+
+button.section-label:active {
+    transform: scale(0.995);
+}
+
 .section-label {
     font-size: 0.85rem;
     color: var(--md-sys-color-primary);
@@ -172,6 +192,20 @@ header {
     color: var(--md-sys-color-on-surface-variant);
     text-transform: uppercase;
     font-weight: var(--md-font-weight-medium);
+}
+
+button.sub-label {
+    width: 100%;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 4px 0;
+    transition: opacity 0.2s ease;
+}
+
+button.sub-label:hover {
+    opacity: 0.8;
 }
 
 .location-label {
@@ -523,7 +557,6 @@ header {
 
 /* Section labels refinement */
 .section-label {
-    border-left: 3px solid var(--md-sys-color-primary);
     padding-left: 10px;
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
 }
