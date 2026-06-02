@@ -528,6 +528,39 @@ header {
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
 }
 
+button.section-label, button.sub-label {
+    width: calc(100% - 32px);
+    text-align: left;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-right: 0;
+    font-family: var(--md-font-family);
+}
+
+button.section-label:hover {
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.1), transparent);
+}
+
+button.sub-label {
+    background: transparent;
+    border: none;
+    padding: 0;
+    width: 100%;
+}
+
+.toggle-arrow, .sub-toggle-arrow {
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+
+[aria-expanded="true"] .toggle-arrow,
+[aria-expanded="true"] .sub-toggle-arrow {
+    transform: rotate(90deg);
+}
+
 /* Custom scrollbar */
 
 /* Scrollbar styling */
