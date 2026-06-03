@@ -138,6 +138,11 @@ header {
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    background: transparent;
+    border: none;
+    font-family: var(--md-font-family);
+    text-align: left;
+    cursor: pointer;
 }
 
 /* Profile Card */
@@ -526,6 +531,24 @@ header {
     border-left: 3px solid var(--md-sys-color-primary);
     padding-left: 10px;
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.section-label:hover {
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.1), transparent);
+}
+
+button.sub-label {
+    background: transparent;
+    border: none;
+    font-family: var(--md-font-family);
+    text-align: left;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+button.sub-label:hover {
+    opacity: 0.8;
 }
 
 /* Custom scrollbar */
