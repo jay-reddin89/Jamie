@@ -3,8 +3,17 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    updateInterval: null
 };
+
+// Performance Constants
+const MS_PER_YEAR = 31557600000;
+const MS_PER_MONTH = 2629800000;
+const MS_PER_WEEK = 604800000;
+const MS_PER_DAY = 86400000;
+const MS_PER_HOUR = 3600000;
+const MS_PER_MINUTE = 60000;
 
 const elements = {
     inputSection: document.getElementById('input-section'),
@@ -595,37 +604,56 @@ function getEraData(year) {
 
 // --- Utils ---
 
-function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+function calculateAge(dob) {
+    const dobMs = typeof dob === 'string' ? new Date(dob).getTime() : dob;
+    const diff = Date.now() - dobMs;
     return {
-        years: Math.floor(diff / 31557600000),
-        minutes: Math.floor(diff / 60000),
+        years: Math.floor(diff / MS_PER_YEAR),
+        minutes: Math.floor(diff / MS_PER_MINUTE),
         seconds: Math.floor(diff / 1000)
     };
 }
 
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    if (!state.user.dob) return;
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+    const dobMs = new Date(state.user.dob).getTime();
+    const bornDay = new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
 
-        const mins = diff / 60000, days = diff / 86400000;
-        update('est-heart', formatLarge(mins * 72));
-        update('est-breaths', formatLarge(mins * 14));
+    // Lazy DOM caching and hoisted formatting to minimize per-tick overhead
+    const domCache = {};
+    const numberFormatter = new Intl.NumberFormat('en-US');
+
+    const update = (id, val) => {
+        if (!(id in domCache)) domCache[id] = document.getElementById(id);
+        const el = domCache[id];
+        if (el && el.textContent !== val) {
+            el.textContent = val;
+        }
+    };
+
+    state.updateInterval = setInterval(() => {
+        const now = Date.now();
+        const diff = now - dobMs;
+
+        const years = Math.floor(diff / MS_PER_YEAR);
+        const minutes = Math.floor(diff / MS_PER_MINUTE);
+        const days = diff / MS_PER_DAY;
+
+        update('val-seconds', numberFormatter.format(Math.floor(diff / 1000)));
+        update('val-years', years);
+        update('val-months', numberFormatter.format(Math.floor(diff / MS_PER_MONTH)));
+        update('val-weeks', numberFormatter.format(Math.floor(diff / MS_PER_WEEK)));
+        update('val-days', numberFormatter.format(Math.floor(diff / MS_PER_DAY)));
+        update('val-hours', numberFormatter.format(Math.floor(diff / MS_PER_HOUR)));
+        update('val-minutes', numberFormatter.format(minutes));
+        update('val-born-day', bornDay);
+
+        update('est-heart', formatLarge(minutes * 72));
+        update('est-breaths', formatLarge(minutes * 14));
         update('est-sleep', formatLarge(days * 8));
         update('est-eat', formatLarge(days * 1.5));
-
         update('est-blinks', formatLarge(days * 15 * 60 * 16));
     }, 1000);
 }
