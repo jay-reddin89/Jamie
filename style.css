@@ -131,6 +131,17 @@ header {
     transition: box-shadow 0.2s ease;
 }
 
+button.section-label, button.sub-label {
+    width: 100%;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    padding: 0;
+}
+
 .section-label {
     font-size: 0.85rem;
     color: var(--md-sys-color-primary);
@@ -138,6 +149,20 @@ header {
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+button.section-label:hover {
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.1), transparent) !important;
+}
+
+button.section-label:active {
+    transform: scale(0.99);
+}
+
+button.section-label:focus-visible, button.sub-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary) !important;
+    outline-offset: 4px;
 }
 
 /* Profile Card */
@@ -575,6 +600,20 @@ header {
 .sub-toggle-arrow {
     font-size: 0.7rem;
     opacity: 0.7;
+    transition: transform 0.2s;
+}
+
+[aria-expanded="true"] .toggle-arrow,
+[aria-expanded="true"] .sub-toggle-arrow {
+    transform: rotate(0deg);
+}
+
+button.sub-label {
+    transition: opacity 0.2s;
+}
+
+button.sub-label:hover {
+    opacity: 0.8;
 }
 
 #results-section a:hover {
