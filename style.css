@@ -738,3 +738,34 @@ header {
 .link-dashed-cyan {
     border-bottom: 1px dashed var(--accent-cyan);
 }
+
+/* Button Accessibility Resets for Dashboard Headers */
+button.section-label,
+button.sub-label {
+    font-family: inherit;
+    text-align: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+
+button.section-label {
+    border-left: 3px solid var(--md-sys-color-primary);
+    padding-left: 10px;
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+}
+
+button.section-label:hover,
+button.sub-label:hover {
+    filter: brightness(1.2);
+}
+
+.toggle-arrow, .sub-toggle-arrow {
+    transition: transform 0.2s ease;
+}
+
+button[aria-expanded="true"] .toggle-arrow,
+button[aria-expanded="true"] .sub-toggle-arrow {
+    transform: scale(1.2);
+}
