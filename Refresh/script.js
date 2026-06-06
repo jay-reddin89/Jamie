@@ -201,9 +201,17 @@ function populateDashboard() {
 // ==========================================
 // LIVE COUNTERS
 // ==========================================
+const domCache = {};
+const lastValues = {};
+
 function startLiveCounters() {
-    updateLiveCounters();
     if (updateInterval) clearInterval(updateInterval);
+
+    // Reset cache on start to ensure clean state
+    for (let key in domCache) delete domCache[key];
+    for (let key in lastValues) delete lastValues[key];
+
+    updateLiveCounters();
     updateInterval = setInterval(updateLiveCounters, 1000);
 }
 
@@ -211,13 +219,25 @@ function updateLiveCounters() {
     if (!userData.dob) return;
     const age = calculateAge(userData.dob);
 
-    document.getElementById('counter-years').textContent = formatNumber(age.years);
-    document.getElementById('counter-months').textContent = formatNumber(age.months);
-    document.getElementById('counter-weeks').textContent = formatNumber(age.weeks);
-    document.getElementById('counter-days').textContent = formatNumber(age.days);
-    document.getElementById('counter-hours').textContent = formatNumber(age.hours);
-    document.getElementById('counter-minutes').textContent = formatNumber(age.minutes);
-    document.getElementById('counter-seconds').textContent = formatNumber(age.seconds);
+    const update = (id, val) => {
+        const strVal = formatNumber(val);
+        if (lastValues[id] === strVal) return;
+
+        if (!domCache[id]) domCache[id] = document.getElementById(id);
+        const el = domCache[id];
+        if (el) {
+            el.textContent = strVal;
+            lastValues[id] = strVal;
+        }
+    };
+
+    update('counter-years', age.years);
+    update('counter-months', age.months);
+    update('counter-weeks', age.weeks);
+    update('counter-days', age.days);
+    update('counter-hours', age.hours);
+    update('counter-minutes', age.minutes);
+    update('counter-seconds', age.seconds);
 }
 
 function calculateAge(birthDate) {

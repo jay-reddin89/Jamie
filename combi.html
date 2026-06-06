@@ -681,7 +681,8 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    updateInterval: null
 };
 
 const elements = {
@@ -1265,8 +1266,11 @@ function getEraData(year) {
 
 // --- Utils ---
 
-function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+/**
+ * Optimized age calculation from milliseconds
+ * @param {number} diff - Difference in milliseconds
+ */
+function calculateAgeFromMs(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -1274,28 +1278,73 @@ function calculateAge(dobStr) {
     };
 }
 
+function calculateAge(dobStr) {
+    const diff = Date.now() - new Date(dobStr).getTime();
+    return calculateAgeFromMs(diff);
+}
+
+// Performance Constants for Live Updates
+const MS_PER_YEAR = 31557600000;
+const MS_PER_MONTH = 2629800000;
+const MS_PER_WEEK = 604800000;
+const MS_PER_DAY = 86400000;
+const MS_PER_HOUR = 3600000;
+const MS_PER_MIN = 60000;
+const MS_PER_SEC = 1000;
+
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    if (!state.user.dob) return;
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
+    const dobDate = new Date(state.user.dob);
+    const dobMs = dobDate.getTime();
+    const bornDayStr = dobDate.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+
+    // Cache DOM elements and hoisted formatters/state
+    const domCache = {};
+    const nf = new Intl.NumberFormat();
+
+    // Values for dirty checking to avoid redundant DOM writes
+    const lastValues = {};
+
+    /**
+     * Optimized DOM update with dirty checking
+     * @param {string} id - Element ID
+     * @param {string|number} val - New value
+     */
+    const update = (id, val) => {
+        const strVal = String(val);
+        if (lastValues[id] === strVal) return;
+
+        if (!domCache[id]) domCache[id] = document.getElementById(id);
+        const el = domCache[id];
+        if (el) {
+            el.textContent = strVal;
+            lastValues[id] = strVal;
+        }
+    };
+
+    state.updateInterval = setInterval(() => {
+        const now = Date.now();
+        const diff = now - dobMs;
+        const age = calculateAgeFromMs(diff);
+
+        update('val-seconds', nf.format(Math.floor(diff / MS_PER_SEC)));
         update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+        update('val-months', nf.format(Math.floor(diff / MS_PER_MONTH)));
+        update('val-weeks', nf.format(Math.floor(diff / MS_PER_WEEK)));
+        update('val-days', nf.format(Math.floor(diff / MS_PER_DAY)));
+        update('val-hours', nf.format(Math.floor(diff / MS_PER_HOUR)));
+        update('val-minutes', nf.format(age.minutes));
+        update('val-born-day', bornDayStr);
 
-        const mins = diff / 60000, days = diff / 86400000;
+        const mins = diff / MS_PER_MIN;
+        const days = diff / MS_PER_DAY;
+
         update('est-heart', formatLarge(mins * 72));
         update('est-breaths', formatLarge(mins * 14));
         update('est-sleep', formatLarge(days * 8));
         update('est-eat', formatLarge(days * 1.5));
-
         update('est-blinks', formatLarge(days * 15 * 60 * 16));
     }, 1000);
 }
