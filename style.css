@@ -550,6 +550,39 @@ header {
     margin-bottom: 8px;
 }
 
+button.section-label,
+button.sub-label {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+button.section-label {
+    border-left: 3px solid var(--md-sys-color-primary);
+    padding-left: 10px;
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+}
+
+button.section-label:hover,
+button.sub-label:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+button.section-label:active,
+button.sub-label:active {
+    transform: scale(0.995);
+}
+
 .section-content {
     transition: all 0.3s ease-in-out;
 }

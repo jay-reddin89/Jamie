@@ -538,6 +538,39 @@ header {
     margin-bottom: 8px;
 }
 
+button.section-label,
+button.sub-label {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+button.section-label {
+    border-left: 3px solid var(--accent-cyan);
+    padding-left: 10px;
+    background: linear-gradient(90deg, rgba(144, 213, 255, 0.1), transparent);
+}
+
+button.section-label:hover,
+button.sub-label:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+}
+
+button.section-label:active,
+button.sub-label:active {
+    transform: scale(0.995);
+}
+
 .section-content {
     transition: all 0.3s ease-in-out;
 }
@@ -800,20 +833,28 @@ function showResults() {
 function createCollapsibleSection(label, isCollapsed = true) {
     const container = document.createElement('div');
     container.className = 'collapsible-section';
+    const contentId = `section-${Math.random().toString(36).slice(2, 11)}`;
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
     header.className = 'section-label';
     header.style.cursor = 'pointer';
     header.style.display = 'flex';
     header.style.justifyContent = 'space-between';
     header.style.alignItems = 'center';
+    header.style.width = '100%';
+    header.style.textAlign = 'left';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', contentId);
     header.innerHTML = `<span>${label}</span> <span class="toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = contentId;
     content.className = 'section-content' + (isCollapsed ? ' hidden' : '');
 
     header.addEventListener('click', () => {
         const hidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !hidden);
         header.querySelector('.toggle-arrow').textContent = hidden ? '[+]' : '[-]';
     });
 
@@ -825,20 +866,28 @@ function createCollapsibleSection(label, isCollapsed = true) {
 function createCollapsibleSubSection(label, isCollapsed = true) {
     const container = document.createElement('div');
     container.style.marginTop = '12px';
+    const contentId = `sub-section-${Math.random().toString(36).slice(2, 11)}`;
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
     header.className = 'sub-label';
     header.style.cursor = 'pointer';
     header.style.display = 'flex';
     header.style.justifyContent = 'space-between';
     header.style.color = 'var(--accent-amber)';
+    header.style.width = '100%';
+    header.style.textAlign = 'left';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', contentId);
     header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = contentId;
     content.className = isCollapsed ? 'hidden' : '';
 
     header.addEventListener('click', () => {
         const hidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !hidden);
         header.querySelector('.sub-toggle-arrow').textContent = hidden ? '[+]' : '[-]';
     });
 
