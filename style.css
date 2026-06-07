@@ -523,9 +523,28 @@ header {
 
 /* Section labels refinement */
 .section-label {
+    border: none;
     border-left: 3px solid var(--md-sys-color-primary);
     padding-left: 10px;
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+    text-align: left;
+    font-family: inherit;
+}
+
+.sub-label {
+    border: none;
+    background: transparent;
+    text-align: left;
+    font-family: inherit;
+    padding: 0;
+}
+
+button.section-label:hover {
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.1), transparent);
+}
+
+button.sub-label:hover {
+    opacity: 0.8;
 }
 
 /* Custom scrollbar */
