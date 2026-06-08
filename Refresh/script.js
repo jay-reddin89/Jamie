@@ -15,6 +15,16 @@ let userData = {
 let updateInterval = null;
 let isInitialized = false;
 
+const numberFormatter = new Intl.NumberFormat('en-US');
+const domCache = {};
+
+function updateDOM(id, val) {
+    if (!domCache[id]) domCache[id] = document.getElementById(id);
+    const el = domCache[id];
+    const strVal = String(val);
+    if (el && el.textContent !== strVal) el.textContent = strVal;
+}
+
 // ==========================================
 // INITIALIZATION
 // ==========================================
@@ -211,18 +221,24 @@ function updateLiveCounters() {
     if (!userData.dob) return;
     const age = calculateAge(userData.dob);
 
-    document.getElementById('counter-years').textContent = formatNumber(age.years);
-    document.getElementById('counter-months').textContent = formatNumber(age.months);
-    document.getElementById('counter-weeks').textContent = formatNumber(age.weeks);
-    document.getElementById('counter-days').textContent = formatNumber(age.days);
-    document.getElementById('counter-hours').textContent = formatNumber(age.hours);
-    document.getElementById('counter-minutes').textContent = formatNumber(age.minutes);
-    document.getElementById('counter-seconds').textContent = formatNumber(age.seconds);
+    updateDOM('counter-years', formatNumber(age.years));
+    updateDOM('counter-months', formatNumber(age.months));
+    updateDOM('counter-weeks', formatNumber(age.weeks));
+    updateDOM('counter-days', formatNumber(age.days));
+    updateDOM('counter-hours', formatNumber(age.hours));
+    updateDOM('counter-minutes', formatNumber(age.minutes));
+    updateDOM('counter-seconds', formatNumber(age.seconds));
 }
 
 function calculateAge(birthDate) {
     const now = new Date();
     const diff = now - birthDate;
+
+    let years = now.getFullYear() - birthDate.getFullYear();
+    const m = now.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < birthDate.getDate())) {
+        years--;
+    }
 
     const seconds = Math.floor(diff / 1000);
     const minutes = Math.floor(seconds / 60);
@@ -230,7 +246,6 @@ function calculateAge(birthDate) {
     const days = Math.floor(hours / 24);
     const weeks = Math.floor(days / 7);
     const months = Math.floor(days / 30.44);
-    const years = Math.floor(days / 365.25);
 
     return { years, months, weeks, days, hours, minutes, seconds };
 }
@@ -244,11 +259,11 @@ function updateLifetimeStats() {
     const mins = diff / 60000;
     const days = diff / 86400000;
 
-    document.getElementById('stat-heartbeats').textContent = formatLargeNumber(Math.floor(mins * 72));
-    document.getElementById('stat-breaths').textContent = formatLargeNumber(Math.floor(mins * 14));
-    document.getElementById('stat-sleep').textContent = formatLargeNumber(Math.floor(days * 8));
-    document.getElementById('stat-meals').textContent = formatLargeNumber(Math.floor(days * 1.5));
-    document.getElementById('stat-blinks').textContent = formatLargeNumber(Math.floor(days * 15 * 60 * 16));
+    updateDOM('stat-heartbeats', formatLargeNumber(Math.floor(mins * 72)));
+    updateDOM('stat-breaths', formatLargeNumber(Math.floor(mins * 14)));
+    updateDOM('stat-sleep', formatLargeNumber(Math.floor(days * 8)));
+    updateDOM('stat-meals', formatLargeNumber(Math.floor(days * 1.5)));
+    updateDOM('stat-blinks', formatLargeNumber(Math.floor(days * 15 * 60 * 16)));
 }
 
 // ==========================================
@@ -445,14 +460,14 @@ function clearUserData() {
 // UTILITY FUNCTIONS
 // ==========================================
 function formatNumber(num) {
-    return num.toLocaleString('en-US');
+    return numberFormatter.format(num);
 }
 
 function formatLargeNumber(num) {
     if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
     if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
     if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
-    return num.toLocaleString('en-US');
+    return numberFormatter.format(num);
 }
 
 // ==========================================
