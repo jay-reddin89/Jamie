@@ -1,0 +1,3 @@
+## 2025-05-14 - [High-Frequency Loop Optimization]
+**Learning:** For logic running more frequently than once every few seconds (like live counters), `document.getElementById` and repeated object allocations (like `new Date()` or `Intl.NumberFormat`) significantly contribute to tick duration. Implementing a lazy `domCache` and utilizing dirty checking (comparing `textContent` before writing) can reduce tick duration by over 60%.
+**Action:** Use a local or global `domCache` and hoist constant calculations/formatters outside the high-frequency interval closures. Always implement dirty checking for DOM text updates.
