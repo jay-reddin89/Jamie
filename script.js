@@ -113,6 +113,20 @@ function showNotification(msg) {
 function startGeneration() {
     elements.inputSection.classList.add('hidden');
     elements.loadingSection.classList.remove('hidden');
+
+    const loadingStatus = document.getElementById('loading-status');
+    const messages = [
+        "INITIALIZING SCANNER...",
+        "ACCESSING GLOBAL ARCHIVES...",
+        "DECODING TEMPORAL DATA...",
+        "CALCULATING BIOMETRICS...",
+        "SYNCHRONIZING ATOMIC CLOCK...",
+        "MAPPING STELLAR ALIGNMENTS...",
+        "PARSING HISTORICAL TIMELINES...",
+        "ANALYZING ECONOMIC TRENDS...",
+        "FINALIZING ANALYSIS..."
+    ];
+
     let progress = 0;
     const interval = setInterval(() => {
         progress += Math.random() * 15;
@@ -121,6 +135,10 @@ function startGeneration() {
             clearInterval(interval);
             setTimeout(showResults, 600);
         }
+
+        const msgIndex = Math.min(Math.floor((progress / 100) * messages.length), messages.length - 1);
+        if (loadingStatus) loadingStatus.textContent = messages[msgIndex];
+
         elements.progressBar.style.width = `${progress}%`;
     }, 150);
 }
