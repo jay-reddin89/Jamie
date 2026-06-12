@@ -131,13 +131,28 @@ header {
     transition: box-shadow 0.2s ease;
 }
 
-.section-label {
+button.section-label {
+    all: unset;
+    display: flex;
+    width: calc(100% - 32px);
+    box-sizing: border-box;
+    cursor: pointer;
     font-size: 0.85rem;
     color: var(--md-sys-color-primary);
     letter-spacing: 0.5px;
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    transition: background 0.2s ease;
+}
+
+button.section-label:hover {
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.1), transparent);
+}
+
+button.section-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary) !important;
+    outline-offset: 4px;
 }
 
 /* Profile Card */
@@ -467,6 +482,34 @@ header {
     object-fit: cover;
 }
 
+.toggle-arrow, .sub-toggle-arrow {
+    transition: transform 0.2s ease, color 0.2s ease;
+    display: inline-block;
+}
+
+button[aria-expanded="true"] .toggle-arrow,
+button[aria-expanded="true"] .sub-toggle-arrow {
+    color: var(--md-sys-color-secondary);
+}
+
+button.sub-label {
+    all: unset;
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+button.sub-label:hover {
+    opacity: 0.8;
+}
+
+button.sub-label:focus-visible {
+    outline: 2px solid var(--accent-amber) !important;
+    outline-offset: 4px;
+}
+
 /* Refined Timeline */
 .time-line::after {
     content: '';
@@ -525,7 +568,7 @@ header {
 .section-label {
     border-left: 3px solid var(--md-sys-color-primary);
     padding-left: 10px;
-    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+    background: linear-gradient(90deg, rgba(187, 134, 252, 0.05), transparent);
 }
 
 /* Custom scrollbar */

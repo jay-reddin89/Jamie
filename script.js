@@ -133,6 +133,8 @@ function showResults() {
 
 // --- Layout Helpers ---
 
+let sectionCounter = 0;
+
 function createDataList(items) {
     const list = document.createElement('div');
     list.className = 'data-list';
@@ -149,21 +151,26 @@ function createDataList(items) {
     return list;
 }
 
-function createCollapsibleSection(label, isCollapsed = true) {
+function createCollapsibleSection(label, isCollapsed = true, contentId = null) {
+    const id = contentId || `section-${++sectionCounter}`;
     const container = document.createElement('div');
     container.className = 'collapsible-section';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
     header.className = 'section-label flex-row align-center pointer justify-between';
-    header.style.margin = '24px 16px 8px'; // Keeping some margins that were original
+    header.style.margin = '24px 16px 8px';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', id);
     header.innerHTML = `<span>${label}</span> <span class="toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = id;
     content.className = 'section-content' + (isCollapsed ? ' hidden' : '');
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const expanded = content.classList.toggle('hidden') === false;
+        header.setAttribute('aria-expanded', expanded);
+        header.querySelector('.toggle-arrow').textContent = expanded ? '[-]' : '[+]';
     });
 
     container.appendChild(header);
@@ -171,21 +178,26 @@ function createCollapsibleSection(label, isCollapsed = true) {
     return { container, content };
 }
 
-function createCollapsibleSubSection(label, isCollapsed = true) {
+function createCollapsibleSubSection(label, isCollapsed = true, contentId = null) {
+    const id = contentId || `sub-section-${++sectionCounter}`;
     const container = document.createElement('div');
     container.className = 'form-field-wrapper';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
     header.className = 'sub-label pointer flex-row justify-between';
     header.style.color = 'var(--accent-amber)';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', id);
     header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = id;
     content.className = isCollapsed ? 'hidden' : '';
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.sub-toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const expanded = content.classList.toggle('hidden') === false;
+        header.setAttribute('aria-expanded', expanded);
+        header.querySelector('.sub-toggle-arrow').textContent = expanded ? '[-]' : '[+]';
     });
 
     container.appendChild(header);
@@ -310,21 +322,17 @@ function renderEventsLived() {
     card.className = 'card';
     card.innerHTML = `<div class="item-subtitle margin-bottom-md">SOURCE: GLOBAL_HISTORY_DB</div>`;
 
-    const subHist = createCollapsibleSubSection('HISTORICAL TIMELINE (20 EVENTS)', false);
-    subHist.content.id = 'timeline-hist';
-    subHist.content.className = 'timeline';
+    const subHist = createCollapsibleSubSection('HISTORICAL TIMELINE (20 EVENTS)', false, 'timeline-hist');
+    subHist.content.classList.add('timeline');
 
-    const subOnce = createCollapsibleSubSection('ONCE-IN-A-LIFETIME EVENTS');
-    subOnce.content.id = 'timeline-once';
-    subOnce.content.className = 'data-list';
+    const subOnce = createCollapsibleSubSection('ONCE-IN-A-LIFETIME EVENTS', true, 'timeline-once');
+    subOnce.content.classList.add('data-list');
 
-    const subPos = createCollapsibleSubSection('POSITIVE HUMAN PROGRESS');
-    subPos.content.id = 'timeline-pos';
-    subPos.content.className = 'data-list';
+    const subPos = createCollapsibleSubSection('POSITIVE HUMAN PROGRESS', true, 'timeline-pos');
+    subPos.content.classList.add('data-list');
 
-    const subInv = createCollapsibleSubSection('TECHNOLOGICAL INVENTIONS');
-    subInv.content.id = 'timeline-inv';
-    subInv.content.className = 'data-list';
+    const subInv = createCollapsibleSubSection('TECHNOLOGICAL INVENTIONS', true, 'timeline-inv');
+    subInv.content.classList.add('data-list');
 
     card.appendChild(subHist.container);
     card.appendChild(subOnce.container);
@@ -341,17 +349,14 @@ function renderTopMedia() {
     const card = document.createElement('div');
     card.className = 'card';
 
-    const subTracks = createCollapsibleSubSection('TOP 10 TRACKS THAT WEEK', false);
-    subTracks.content.id = 'top-songs';
-    subTracks.content.className = 'data-list';
+    const subTracks = createCollapsibleSubSection('TOP 10 TRACKS THAT WEEK', false, 'top-songs');
+    subTracks.content.classList.add('data-list');
 
-    const subTV = createCollapsibleSubSection('TOP 10 TV SHOWS THIS SEASON');
-    subTV.content.id = 'top-tv';
-    subTV.content.className = 'data-list';
+    const subTV = createCollapsibleSubSection('TOP 10 TV SHOWS THIS SEASON', true, 'top-tv');
+    subTV.content.classList.add('data-list');
 
-    const subMovies = createCollapsibleSubSection('TOP 5 BOX OFFICE HITS');
-    subMovies.content.id = 'top-movies';
-    subMovies.content.className = 'data-list';
+    const subMovies = createCollapsibleSubSection('TOP 5 BOX OFFICE HITS', true, 'top-movies');
+    subMovies.content.classList.add('data-list');
 
     card.appendChild(subTracks.container);
     card.appendChild(subTV.container);
