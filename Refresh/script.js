@@ -201,7 +201,14 @@ function populateDashboard() {
 // ==========================================
 // LIVE COUNTERS
 // ==========================================
+const formatters = {
+    integer: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+};
+
+let domCache = {};
+
 function startLiveCounters() {
+    domCache = {}; // Reset cache on restart
     updateLiveCounters();
     if (updateInterval) clearInterval(updateInterval);
     updateInterval = setInterval(updateLiveCounters, 1000);
@@ -209,15 +216,53 @@ function startLiveCounters() {
 
 function updateLiveCounters() {
     if (!userData.dob) return;
-    const age = calculateAge(userData.dob);
+    const now = Date.now();
+    const dobMs = userData.dob.getTime();
+    const diff = now - dobMs;
 
-    document.getElementById('counter-years').textContent = formatNumber(age.years);
-    document.getElementById('counter-months').textContent = formatNumber(age.months);
-    document.getElementById('counter-weeks').textContent = formatNumber(age.weeks);
-    document.getElementById('counter-days').textContent = formatNumber(age.days);
-    document.getElementById('counter-hours').textContent = formatNumber(age.hours);
-    document.getElementById('counter-minutes').textContent = formatNumber(age.minutes);
-    document.getElementById('counter-seconds').textContent = formatNumber(age.seconds);
+    const MS_PER_MIN = 60000;
+    const MS_PER_HOUR = 3600000;
+    const MS_PER_DAY = 86400000;
+    const MS_PER_WEEK = 604800000;
+    const MS_PER_MONTH = 2629800000;
+    const MS_PER_YEAR = 31557600000;
+
+    const update = (id, val) => {
+        if (!domCache[id]) domCache[id] = document.getElementById(id);
+        if (domCache[id] && domCache[id].textContent !== val) {
+            domCache[id].textContent = val;
+        }
+    };
+
+    const age = calculateAge(userData.dob);
+    update('counter-years', formatters.integer.format(age.years));
+    update('counter-months', formatters.integer.format(age.months));
+    update('counter-weeks', formatters.integer.format(diff / MS_PER_WEEK));
+    update('counter-days', formatters.integer.format(diff / MS_PER_DAY));
+    update('counter-hours', formatters.integer.format(diff / MS_PER_HOUR));
+    update('counter-minutes', formatters.integer.format(diff / MS_PER_MIN));
+    update('counter-seconds', formatters.integer.format(diff / 1000));
+
+    // Also update lifetime stats here for live feel
+    updateLifetimeStatsFromDiff(diff);
+}
+
+function updateLifetimeStatsFromDiff(diff) {
+    const mins = diff / 60000;
+    const days = diff / 86400000;
+
+    const update = (id, val) => {
+        if (!domCache[id]) domCache[id] = document.getElementById(id);
+        if (domCache[id] && domCache[id].textContent !== val) {
+            domCache[id].textContent = val;
+        }
+    };
+
+    update('stat-heartbeats', formatLargeNumber(Math.floor(mins * 72)));
+    update('stat-breaths', formatLargeNumber(Math.floor(mins * 14)));
+    update('stat-sleep', formatLargeNumber(Math.floor(days * 8)));
+    update('stat-meals', formatLargeNumber(Math.floor(days * 1.5)));
+    update('stat-blinks', formatLargeNumber(Math.floor(days * 14400)));
 }
 
 function calculateAge(birthDate) {
@@ -240,15 +285,8 @@ function calculateAge(birthDate) {
 // ==========================================
 function updateLifetimeStats() {
     if (!userData.dob) return;
-    const diff = new Date() - userData.dob;
-    const mins = diff / 60000;
-    const days = diff / 86400000;
-
-    document.getElementById('stat-heartbeats').textContent = formatLargeNumber(Math.floor(mins * 72));
-    document.getElementById('stat-breaths').textContent = formatLargeNumber(Math.floor(mins * 14));
-    document.getElementById('stat-sleep').textContent = formatLargeNumber(Math.floor(days * 8));
-    document.getElementById('stat-meals').textContent = formatLargeNumber(Math.floor(days * 1.5));
-    document.getElementById('stat-blinks').textContent = formatLargeNumber(Math.floor(days * 15 * 60 * 16));
+    const diff = Date.now() - userData.dob.getTime();
+    updateLifetimeStatsFromDiff(diff);
 }
 
 // ==========================================
