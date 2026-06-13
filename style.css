@@ -131,6 +131,13 @@ header {
     transition: box-shadow 0.2s ease;
 }
 
+button.section-label {
+    all: unset;
+    display: flex;
+    width: calc(100% - 32px);
+    cursor: pointer;
+}
+
 .section-label {
     font-size: 0.85rem;
     color: var(--md-sys-color-primary);
@@ -165,6 +172,13 @@ header {
     font-size: 1.4rem;
     font-weight: var(--md-font-weight-bold);
     color: var(--md-sys-color-on-surface);
+}
+
+button.sub-label {
+    all: unset;
+    display: flex;
+    width: 100%;
+    cursor: pointer;
 }
 
 .profile-details .sub-label {
@@ -526,6 +540,12 @@ header {
     border-left: 3px solid var(--md-sys-color-primary);
     padding-left: 10px;
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+}
+
+button.section-label:focus-visible,
+button.sub-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary) !important;
+    outline-offset: 4px;
 }
 
 /* Custom scrollbar */
