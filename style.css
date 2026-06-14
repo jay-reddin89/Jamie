@@ -582,6 +582,23 @@ header {
     border-bottom-style: solid;
 }
 
+button.section-label, button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    cursor: pointer;
+    box-sizing: border-box;
+    font-family: inherit;
+    text-align: left;
+}
+
+button.section-label:focus-visible, button.sub-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary) !important;
+    outline-offset: 4px;
+}
+
 /* New classes for dark theme and to replace inline styles */
 .settings-icon {
     cursor: pointer;
