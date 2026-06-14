@@ -1,0 +1,3 @@
+## 2025-05-15 - Optimizing High-Frequency Biometric Update Loop
+**Learning:** High-frequency update loops (1Hz+) in this codebase were suffering from redundant DOM lookups, unnecessary object allocations (new Date()), and inefficient number formatting (toLocaleString()). Implementing a locally-scoped DOM cache and dirty checking reduces tick duration significantly. Pre-instantiating `Intl.NumberFormat` is also faster than repeated `toLocaleString()` calls.
+**Action:** Always use a `domCache` and `lastValues` object for high-frequency updates. Hoist immutable date calculations outside the interval. Use `Date.now()` for millisecond deltas to avoid object overhead.
