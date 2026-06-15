@@ -3,7 +3,23 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    updateInterval: null
+};
+
+/**
+ * Performance-focused DOM cache to avoid repeated lookups in high-frequency loops.
+ * Reset in renderResults() whenever the results section is cleared.
+ */
+let domCache = {};
+
+/**
+ * Reusable Intl.NumberFormat instances to avoid expensive object creation in loops.
+ */
+const formatters = {
+    integer: new Intl.NumberFormat('en-US'),
+    decimal1: new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    decimal2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 };
 
 const elements = {
@@ -198,6 +214,9 @@ function createCollapsibleSubSection(label, isCollapsed = true) {
 function renderResults() {
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
+
+    // Reset performance cache when re-rendering results
+    domCache = {};
 
     // Profile Panel
     const profile = document.createElement('div');
@@ -604,37 +623,69 @@ function calculateAge(dobStr) {
     };
 }
 
+/**
+ * High-frequency update loop optimized for performance.
+ * Implementation Details:
+ * 1. Hoists DOB Date object and born day string outside the loop.
+ * 2. Utilizes a local-scoped DOM cache to eliminate document.getElementById overhead.
+ * 3. Replaces Number.toLocaleString with pre-instantiated Intl.NumberFormat.
+ * 4. Implements basic "dirty checking" to skip unnecessary textContent assignments.
+ */
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    // Clear existing interval if active
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    if (!state.user.dob) return;
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+    const dob = new Date(state.user.dob);
+    const bornDay = dob.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
 
-        const mins = diff / 60000, days = diff / 86400000;
+    // Constant MS values for faster division
+    const MS_PER_YEAR = 31557600000;
+    const MS_PER_MONTH = 2629800000;
+    const MS_PER_WEEK = 604800000;
+    const MS_PER_DAY = 86400000;
+    const MS_PER_HOUR = 3600000;
+    const MS_PER_MIN = 60000;
+
+    state.updateInterval = setInterval(() => {
+        const now = Date.now();
+        const diff = now - dob;
+
+        // Fast update helper using cache and dirty checking
+        const update = (id, val) => {
+            if (!domCache[id]) {
+                domCache[id] = document.getElementById(id);
+            }
+            const el = domCache[id];
+            if (el && el.textContent !== val) el.textContent = val;
+        };
+
+        const years = Math.floor(diff / MS_PER_YEAR);
+        const mins = diff / MS_PER_MIN;
+        const days = diff / MS_PER_DAY;
+
+        update('val-seconds', formatters.integer.format(Math.floor(diff / 1000)));
+        update('val-years', years);
+        update('val-months', formatters.integer.format(Math.floor(diff / MS_PER_MONTH)));
+        update('val-weeks', formatters.integer.format(Math.floor(diff / MS_PER_WEEK)));
+        update('val-days', formatters.integer.format(Math.floor(diff / MS_PER_DAY)));
+        update('val-hours', formatters.integer.format(Math.floor(diff / MS_PER_HOUR)));
+        update('val-minutes', formatters.integer.format(Math.floor(mins)));
+        update('val-born-day', bornDay);
+
         update('est-heart', formatLarge(mins * 72));
         update('est-breaths', formatLarge(mins * 14));
         update('est-sleep', formatLarge(days * 8));
         update('est-eat', formatLarge(days * 1.5));
-
         update('est-blinks', formatLarge(days * 15 * 60 * 16));
     }, 1000);
 }
 
 function formatLarge(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    if (num >= 1e9) return formatters.decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return formatters.decimal1.format(num / 1e6) + 'M';
+    if (num >= 1e3) return formatters.decimal1.format(num / 1e3) + 'k';
+    return formatters.integer.format(Math.floor(num));
 }
 
 function getZodiac(date) {
