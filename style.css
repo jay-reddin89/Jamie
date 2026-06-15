@@ -138,6 +138,22 @@ header {
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    display: block;
+    width: calc(100% - 32px);
+}
+
+button.section-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button.section-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 4px;
 }
 
 /* Profile Card */
@@ -572,6 +588,26 @@ header {
 }
 
 /* Ensure sub-sections in results are readable */
+button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--accent-amber);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: var(--md-font-weight-medium);
+    margin-top: 12px;
+}
+
+button.sub-label:focus-visible {
+    outline: 2px solid var(--accent-amber);
+    outline-offset: 4px;
+}
+
 .sub-toggle-arrow {
     font-size: 0.7rem;
     opacity: 0.7;
