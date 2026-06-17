@@ -582,6 +582,38 @@ header {
     border-bottom-style: solid;
 }
 
+/* Interactive Header Resets */
+button.section-label,
+button.sub-label {
+    background: none;
+    border: none;
+    font-family: inherit;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+button.section-label {
+    width: calc(100% - 32px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+button.sub-label {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+button.section-label:focus-visible,
+button.sub-label:focus-visible {
+    outline: 2px solid var(--md-sys-color-primary) !important;
+    outline-offset: 4px;
+}
+
 /* New classes for dark theme and to replace inline styles */
 .settings-icon {
     cursor: pointer;
