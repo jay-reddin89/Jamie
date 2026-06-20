@@ -6,6 +6,8 @@ const state = {
     isPuterSignedIn: false
 };
 
+let sectionCounter = 0;
+
 const elements = {
     inputSection: document.getElementById('input-section'),
     loadingSection: document.getElementById('loading-section'),
@@ -150,20 +152,30 @@ function createDataList(items) {
 }
 
 function createCollapsibleSection(label, isCollapsed = true) {
+    const sectionId = `section-${++sectionCounter}`;
     const container = document.createElement('div');
     container.className = 'collapsible-section';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
     header.className = 'section-label flex-row align-center pointer justify-between';
-    header.style.margin = '24px 16px 8px'; // Keeping some margins that were original
+    header.style.margin = '24px 16px 8px';
+    header.style.width = 'calc(100% - 32px)';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', sectionId);
     header.innerHTML = `<span>${label}</span> <span class="toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = sectionId;
+    content.role = 'region';
+    content.setAttribute('aria-labelledby', `${sectionId}-header`);
+    header.id = `${sectionId}-header`;
     content.className = 'section-content' + (isCollapsed ? ' hidden' : '');
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const isHidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !isHidden);
+        header.querySelector('.toggle-arrow').textContent = isHidden ? '[+]' : '[-]';
     });
 
     container.appendChild(header);
@@ -172,20 +184,27 @@ function createCollapsibleSection(label, isCollapsed = true) {
 }
 
 function createCollapsibleSubSection(label, isCollapsed = true) {
+    const subSectionId = `sub-section-${++sectionCounter}`;
     const container = document.createElement('div');
     container.className = 'form-field-wrapper';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
     header.className = 'sub-label pointer flex-row justify-between';
     header.style.color = 'var(--accent-amber)';
+    header.style.width = '100%';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', subSectionId);
     header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
-    content.className = isCollapsed ? 'hidden' : '';
+    content.id = subSectionId;
+    if (isCollapsed) content.classList.add('hidden');
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.sub-toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const isHidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !isHidden);
+        header.querySelector('.sub-toggle-arrow').textContent = isHidden ? '[+]' : '[-]';
     });
 
     container.appendChild(header);
@@ -312,19 +331,19 @@ function renderEventsLived() {
 
     const subHist = createCollapsibleSubSection('HISTORICAL TIMELINE (20 EVENTS)', false);
     subHist.content.id = 'timeline-hist';
-    subHist.content.className = 'timeline';
+    subHist.content.classList.add('timeline');
 
     const subOnce = createCollapsibleSubSection('ONCE-IN-A-LIFETIME EVENTS');
     subOnce.content.id = 'timeline-once';
-    subOnce.content.className = 'data-list';
+    subOnce.content.classList.add('data-list');
 
     const subPos = createCollapsibleSubSection('POSITIVE HUMAN PROGRESS');
     subPos.content.id = 'timeline-pos';
-    subPos.content.className = 'data-list';
+    subPos.content.classList.add('data-list');
 
     const subInv = createCollapsibleSubSection('TECHNOLOGICAL INVENTIONS');
     subInv.content.id = 'timeline-inv';
-    subInv.content.className = 'data-list';
+    subInv.content.classList.add('data-list');
 
     card.appendChild(subHist.container);
     card.appendChild(subOnce.container);
@@ -343,15 +362,15 @@ function renderTopMedia() {
 
     const subTracks = createCollapsibleSubSection('TOP 10 TRACKS THAT WEEK', false);
     subTracks.content.id = 'top-songs';
-    subTracks.content.className = 'data-list';
+    subTracks.content.classList.add('data-list');
 
     const subTV = createCollapsibleSubSection('TOP 10 TV SHOWS THIS SEASON');
     subTV.content.id = 'top-tv';
-    subTV.content.className = 'data-list';
+    subTV.content.classList.add('data-list');
 
     const subMovies = createCollapsibleSubSection('TOP 5 BOX OFFICE HITS');
     subMovies.content.id = 'top-movies';
-    subMovies.content.className = 'data-list';
+    subMovies.content.classList.add('data-list');
 
     card.appendChild(subTracks.container);
     card.appendChild(subTV.container);
