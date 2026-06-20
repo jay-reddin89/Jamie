@@ -3,7 +3,15 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    updateInterval: null
+};
+
+// Pre-instantiated formatters for high-performance numeric output
+const formatters = {
+    integer: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
+    decimal1: new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    decimal2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 };
 
 const elements = {
@@ -596,7 +604,12 @@ function getEraData(year) {
 // --- Utils ---
 
 function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+    const diff = Date.now() - new Date(dobStr);
+    return calculateAgeFromDiff(diff);
+}
+
+// Optimized age calculation that avoids new Date() allocation
+function calculateAgeFromDiff(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -605,36 +618,69 @@ function calculateAge(dobStr) {
 }
 
 function startLiveUpdates() {
-    setInterval(() => {
+    // Clear any existing interval to prevent memory leaks and redundant ticks
+    if (state.updateInterval) clearInterval(state.updateInterval);
+
+    const dob = new Date(state.user.dob);
+    const bornDay = dob.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+    const MS_PER_MONTH = 2629800000;
+    const MS_PER_WEEK = 604800000;
+    const MS_PER_DAY = 86400000;
+    const MS_PER_HOUR = 3600000;
+    const MS_PER_MIN = 60000;
+
+    // Local cache for DOM elements used in the high-frequency loop
+    const domCache = {
+        seconds: document.getElementById('val-seconds'),
+        years: document.getElementById('val-years'),
+        months: document.getElementById('val-months'),
+        weeks: document.getElementById('val-weeks'),
+        days: document.getElementById('val-days'),
+        hours: document.getElementById('val-hours'),
+        minutes: document.getElementById('val-minutes'),
+        bornDay: document.getElementById('val-born-day'),
+        heart: document.getElementById('est-heart'),
+        breaths: document.getElementById('est-breaths'),
+        sleep: document.getElementById('est-sleep'),
+        eat: document.getElementById('est-eat'),
+        blinks: document.getElementById('est-blinks')
+    };
+
+    state.updateInterval = setInterval(() => {
         if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        const now = Date.now();
+        const diff = now - dob.getTime();
+        const age = calculateAgeFromDiff(diff);
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+        // Batch DOM updates and use pre-instantiated formatters for speed
+        if (domCache.seconds) domCache.seconds.textContent = formatters.integer.format(Math.floor(diff / 1000));
+        if (domCache.years) domCache.years.textContent = age.years;
+        if (domCache.months) domCache.months.textContent = formatters.integer.format(Math.floor(diff / MS_PER_MONTH));
+        if (domCache.weeks) domCache.weeks.textContent = formatters.integer.format(Math.floor(diff / MS_PER_WEEK));
+        if (domCache.days) domCache.days.textContent = formatters.integer.format(Math.floor(diff / MS_PER_DAY));
+        if (domCache.hours) domCache.hours.textContent = formatters.integer.format(Math.floor(diff / MS_PER_HOUR));
+        if (domCache.minutes) domCache.minutes.textContent = formatters.integer.format(age.minutes);
+        if (domCache.bornDay) domCache.bornDay.textContent = bornDay;
 
-        const mins = diff / 60000, days = diff / 86400000;
-        update('est-heart', formatLarge(mins * 72));
-        update('est-breaths', formatLarge(mins * 14));
-        update('est-sleep', formatLarge(days * 8));
-        update('est-eat', formatLarge(days * 1.5));
-
-        update('est-blinks', formatLarge(days * 15 * 60 * 16));
+        const mins = diff / MS_PER_MIN, days = diff / MS_PER_DAY;
+        if (domCache.heart) domCache.heart.textContent = formatLarge(mins * 72);
+        if (domCache.breaths) domCache.breaths.textContent = formatLarge(mins * 14);
+        if (domCache.sleep) domCache.sleep.textContent = formatLarge(days * 8);
+        if (domCache.eat) domCache.eat.textContent = formatLarge(days * 1.5);
+        if (domCache.blinks) domCache.blinks.textContent = formatLarge(days * 14400); // 15 * 60 * 16
     }, 1000);
 }
 
+/**
+ * High-performance large number formatter using pre-instantiated Intl.NumberFormat
+ * @param {number} num
+ * @returns {string}
+ */
 function formatLarge(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    if (num >= 1e9) return formatters.decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return formatters.decimal1.format(num / 1e6) + 'M';
+    if (num >= 1e3) return formatters.decimal1.format(num / 1e3) + 'k';
+    return formatters.integer.format(Math.floor(num));
 }
 
 function getZodiac(date) {
