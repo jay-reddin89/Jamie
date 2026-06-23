@@ -528,6 +528,21 @@ header {
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
 }
 
+button.section-label, button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button.section-label {
+    width: calc(100% - 32px);
+    padding-left: 10px !important;
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent) !important;
+}
+
 /* Custom scrollbar */
 
 /* Scrollbar styling */
