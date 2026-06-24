@@ -138,6 +138,13 @@ header {
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    /* Button Reset */
+    background: none;
+    border: none;
+    padding: 0;
+    width: calc(100% - 32px);
+    text-align: left;
+    font-family: inherit;
 }
 
 /* Profile Card */
@@ -172,6 +179,17 @@ header {
     color: var(--md-sys-color-on-surface-variant);
     text-transform: uppercase;
     font-weight: var(--md-font-weight-medium);
+}
+
+button.sub-label {
+    /* Button Reset */
+    background: none;
+    border: none;
+    padding: 0;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    color: var(--accent-amber);
 }
 
 .location-label {
@@ -523,9 +541,9 @@ header {
 
 /* Section labels refinement */
 .section-label {
-    border-left: 3px solid var(--md-sys-color-primary);
-    padding-left: 10px;
-    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
+    border-left: 3px solid var(--md-sys-color-primary) !important;
+    padding-left: 10px !important;
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent) !important;
 }
 
 /* Custom scrollbar */
