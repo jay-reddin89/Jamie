@@ -3,7 +3,9 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    domCache: {},
+    updateInterval: null
 };
 
 const elements = {
@@ -197,6 +199,7 @@ function createCollapsibleSubSection(label, isCollapsed = true) {
 
 function renderResults() {
     const sections = state.settings.sections;
+    state.domCache = {}; // Reset DOM cache for new render
     elements.resultsSection.innerHTML = '';
 
     // Profile Panel
@@ -595,8 +598,19 @@ function getEraData(year) {
 
 // --- Utils ---
 
+// Pre-instantiate formatters for performance
+const formatters = {
+    integer: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
+    decimal1: new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    decimal2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+};
+
 function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+    const diff = Date.now() - new Date(dobStr).getTime();
+    return calculateAgeFromDiff(diff);
+}
+
+function calculateAgeFromDiff(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -605,20 +619,40 @@ function calculateAge(dobStr) {
 }
 
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    if (state.updateInterval) clearInterval(state.updateInterval);
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+    const dob = new Date(state.user.dob);
+    const bornDay = dob.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+
+    state.updateInterval = setInterval(() => {
+        if (!state.user.dob) return;
+
+        const now = Date.now();
+        const diff = now - dob.getTime();
+        const age = calculateAgeFromDiff(diff);
+
+        // Local DOM cache for the loop to avoid repeated property lookups on global state
+        const cache = state.domCache;
+
+        const update = (id, val) => {
+            let el = cache[id];
+            if (el === undefined) {
+                el = document.getElementById(id);
+                cache[id] = el;
+            }
+            if (el && el.textContent != val) {
+                el.textContent = val;
+            }
+        };
+
+        update('val-seconds', formatters.integer.format(Math.floor(diff / 1000)));
+        update('val-years', formatters.integer.format(age.years));
+        update('val-months', formatters.integer.format(Math.floor(diff / 2629800000)));
+        update('val-weeks', formatters.integer.format(Math.floor(diff / 604800000)));
+        update('val-days', formatters.integer.format(Math.floor(diff / 86400000)));
+        update('val-hours', formatters.integer.format(Math.floor(diff / 3600000)));
+        update('val-minutes', formatters.integer.format(age.minutes));
+        update('val-born-day', bornDay);
 
         const mins = diff / 60000, days = diff / 86400000;
         update('est-heart', formatLarge(mins * 72));
@@ -631,10 +665,10 @@ function startLiveUpdates() {
 }
 
 function formatLarge(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    if (num >= 1e9) return formatters.decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return formatters.decimal1.format(num / 1e6) + 'M';
+    if (num >= 1e3) return formatters.decimal1.format(num / 1e3) + 'k';
+    return formatters.integer.format(Math.floor(num));
 }
 
 function getZodiac(date) {
