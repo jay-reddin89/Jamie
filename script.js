@@ -1,3 +1,5 @@
+let sectionCounter = 0;
+
 const state = {
     user: { name: '', dob: '', country: '', profilePic: '', gender: '' },
     settings: {
@@ -150,20 +152,31 @@ function createDataList(items) {
 }
 
 function createCollapsibleSection(label, isCollapsed = true) {
+    sectionCounter++;
+    const sectionId = `section-${sectionCounter}`;
+
     const container = document.createElement('div');
     container.className = 'collapsible-section';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.id = `${sectionId}-header`;
     header.className = 'section-label flex-row align-center pointer justify-between';
     header.style.margin = '24px 16px 8px'; // Keeping some margins that were original
-    header.innerHTML = `<span>${label}</span> <span class="toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', `${sectionId}-content`);
+    header.innerHTML = `<span>${label}</span> <span class="toggle-arrow" aria-hidden="true">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = `${sectionId}-content`;
+    content.role = 'region';
+    content.setAttribute('aria-labelledby', `${sectionId}-header`);
     content.className = 'section-content' + (isCollapsed ? ' hidden' : '');
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const isHidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !isHidden);
+        header.querySelector('.toggle-arrow').textContent = isHidden ? '[+]' : '[-]';
     });
 
     container.appendChild(header);
@@ -172,20 +185,31 @@ function createCollapsibleSection(label, isCollapsed = true) {
 }
 
 function createCollapsibleSubSection(label, isCollapsed = true) {
+    sectionCounter++;
+    const subSectionId = `sub-section-${sectionCounter}`;
+
     const container = document.createElement('div');
     container.className = 'form-field-wrapper';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.id = `${subSectionId}-header`;
     header.className = 'sub-label pointer flex-row justify-between';
     header.style.color = 'var(--accent-amber)';
-    header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', `${subSectionId}-content`);
+    header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow" aria-hidden="true">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = `${subSectionId}-content`;
+    content.role = 'region';
+    content.setAttribute('aria-labelledby', `${subSectionId}-header`);
     content.className = isCollapsed ? 'hidden' : '';
 
     header.addEventListener('click', () => {
-        const hidden = content.classList.toggle('hidden');
-        header.querySelector('.sub-toggle-arrow').textContent = hidden ? '[+]' : '[-]';
+        const isHidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !isHidden);
+        header.querySelector('.sub-toggle-arrow').textContent = isHidden ? '[+]' : '[-]';
     });
 
     container.appendChild(header);
