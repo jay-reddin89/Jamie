@@ -1,0 +1,3 @@
+## 2025-05-14 - High-Frequency Loop Optimization
+**Learning:** In high-frequency loops (1Hz+), utilizing pre-instantiated Intl.NumberFormat instances (e.g., formatters.integer.format(val)) is significantly more performant than repeated calls to Number.prototype.toLocaleString(). Additionally, implementing a simple DOM cache with a dirty check (el.textContent != val) avoids unnecessary layout/paint work by skipping redundant DOM updates.
+**Action:** Hoist Intl formatters and Date objects outside of interval closures, and use a state-level domCache to minimize querySelector calls and DOM writes.
