@@ -528,6 +528,28 @@ header {
     background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent);
 }
 
+/* Interactive header resets */
+button.section-label, button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+}
+
+button.section-label {
+    display: flex;
+    width: calc(100% - 32px);
+    background: linear-gradient(90deg, rgba(13, 71, 161, 0.05), transparent) !important;
+}
+
+button.sub-label {
+    display: flex;
+    width: 100%;
+}
+
 /* Custom scrollbar */
 
 /* Scrollbar styling */
