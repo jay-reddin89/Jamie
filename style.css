@@ -131,6 +131,13 @@ header {
     transition: box-shadow 0.2s ease;
 }
 
+button.section-label {
+    background: none;
+    border: none;
+    width: calc(100% - 32px);
+    font-family: inherit;
+}
+
 .section-label {
     font-size: 0.85rem;
     color: var(--md-sys-color-primary);
