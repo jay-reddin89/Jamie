@@ -1,0 +1,3 @@
+## 2025-05-15 - DOM Caching and Dirty Checking in High-Frequency Loops
+**Learning:** In a vanilla JS application with high-frequency UI updates (e.g., 1Hz counters), the overhead of repeated `document.getElementById` calls and redundant DOM writes (`textContent` updates) is a significant bottleneck. Combined with `Intl.NumberFormat` instantiation inside the loop, these operations can lead to noticeable performance degradation and GC pressure.
+**Action:** Always implement a DOM cache (e.g., `state.domCache`) and a dirty-check update helper. Pre-instantiate formatters outside the update interval and hoist constant date calculations to maximize efficiency.
