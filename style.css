@@ -140,6 +140,24 @@ header {
     text-transform: uppercase;
 }
 
+button.section-label, button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button.section-label {
+    width: calc(100% - 32px);
+}
+
+button.sub-label {
+    width: 100%;
+    color: var(--accent-amber);
+}
+
 /* Profile Card */
 .profile-card {
     display: flex;
