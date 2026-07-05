@@ -14,6 +14,19 @@ let userData = {
 
 let updateInterval = null;
 let isInitialized = false;
+const domCache = {};
+
+// --- Performance Optimized Formatters ---
+const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const decimal1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const decimal2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// --- Performance Optimized Update Helper ---
+const updateElement = (id, val) => {
+    if (!domCache[id]) domCache[id] = document.getElementById(id);
+    const el = domCache[id];
+    if (el && el.textContent != val) el.textContent = val;
+};
 
 // ==========================================
 // INITIALIZATION
@@ -202,8 +215,8 @@ function populateDashboard() {
 // LIVE COUNTERS
 // ==========================================
 function startLiveCounters() {
-    updateLiveCounters();
     if (updateInterval) clearInterval(updateInterval);
+    updateLiveCounters();
     updateInterval = setInterval(updateLiveCounters, 1000);
 }
 
@@ -211,18 +224,17 @@ function updateLiveCounters() {
     if (!userData.dob) return;
     const age = calculateAge(userData.dob);
 
-    document.getElementById('counter-years').textContent = formatNumber(age.years);
-    document.getElementById('counter-months').textContent = formatNumber(age.months);
-    document.getElementById('counter-weeks').textContent = formatNumber(age.weeks);
-    document.getElementById('counter-days').textContent = formatNumber(age.days);
-    document.getElementById('counter-hours').textContent = formatNumber(age.hours);
-    document.getElementById('counter-minutes').textContent = formatNumber(age.minutes);
-    document.getElementById('counter-seconds').textContent = formatNumber(age.seconds);
+    updateElement('counter-years', formatNumber(age.years));
+    updateElement('counter-months', formatNumber(age.months));
+    updateElement('counter-weeks', formatNumber(age.weeks));
+    updateElement('counter-days', formatNumber(age.days));
+    updateElement('counter-hours', formatNumber(age.hours));
+    updateElement('counter-minutes', formatNumber(age.minutes));
+    updateElement('counter-seconds', formatNumber(age.seconds));
 }
 
 function calculateAge(birthDate) {
-    const now = new Date();
-    const diff = now - birthDate;
+    const diff = Date.now() - birthDate.getTime();
 
     const seconds = Math.floor(diff / 1000);
     const minutes = Math.floor(seconds / 60);
@@ -240,15 +252,15 @@ function calculateAge(birthDate) {
 // ==========================================
 function updateLifetimeStats() {
     if (!userData.dob) return;
-    const diff = new Date() - userData.dob;
+    const diff = Date.now() - userData.dob.getTime();
     const mins = diff / 60000;
     const days = diff / 86400000;
 
-    document.getElementById('stat-heartbeats').textContent = formatLargeNumber(Math.floor(mins * 72));
-    document.getElementById('stat-breaths').textContent = formatLargeNumber(Math.floor(mins * 14));
-    document.getElementById('stat-sleep').textContent = formatLargeNumber(Math.floor(days * 8));
-    document.getElementById('stat-meals').textContent = formatLargeNumber(Math.floor(days * 1.5));
-    document.getElementById('stat-blinks').textContent = formatLargeNumber(Math.floor(days * 15 * 60 * 16));
+    updateElement('stat-heartbeats', formatLargeNumber(Math.floor(mins * 72)));
+    updateElement('stat-breaths', formatLargeNumber(Math.floor(mins * 14)));
+    updateElement('stat-sleep', formatLargeNumber(Math.floor(days * 8)));
+    updateElement('stat-meals', formatLargeNumber(Math.floor(days * 1.5)));
+    updateElement('stat-blinks', formatLargeNumber(Math.floor(days * 15 * 60 * 16)));
 }
 
 // ==========================================
@@ -445,14 +457,14 @@ function clearUserData() {
 // UTILITY FUNCTIONS
 // ==========================================
 function formatNumber(num) {
-    return num.toLocaleString('en-US');
+    return integer.format(num);
 }
 
 function formatLargeNumber(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
-    return num.toLocaleString('en-US');
+    if (num >= 1e9) return decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return decimal2.format(num / 1e6) + 'M';
+    if (num >= 1e3) return decimal1.format(num / 1e3) + 'K';
+    return integer.format(num);
 }
 
 // ==========================================
