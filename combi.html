@@ -681,8 +681,15 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    domCache: {},
+    updateInterval: null
 };
+
+// --- Performance Optimized Formatters ---
+const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const decimal1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const decimal2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const elements = {
     inputSection: document.getElementById('input-section'),
@@ -853,6 +860,10 @@ function renderResults() {
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
 
+    // Performance: Clear interval and reset DOM cache for re-render
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    state.domCache = {};
+
     // Profile Panel
     const profile = document.createElement('div');
     profile.className = 'card profile-card';
@@ -932,9 +943,9 @@ function renderLiveStats() {
     subBody.content.className = 'data-list';
     subBody.content.style.marginTop = '8px';
     subBody.content.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Hair Grown</div></div><div class="item-val">~${(totalDays * 0.035).toFixed(1)}m</div></div>
-        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">Nails Grown</div></div><div class="item-val">~${(totalDays * 0.01).toFixed(1)}cm</div></div>
-        <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Skin Shed</div></div><div class="item-val">~${(calculateAge(state.user.dob).years * 0.7).toFixed(1)}kg</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Hair Grown</div></div><div class="item-val">~${decimal1.format(totalDays * 0.035)}m</div></div>
+        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">Nails Grown</div></div><div class="item-val">~${decimal1.format(totalDays * 0.01)}cm</div></div>
+        <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Skin Shed</div></div><div class="item-val">~${decimal1.format(calculateAge(state.user.dob).years * 0.7)}kg</div></div>
         <div class="list-item"><div class="item-num">04</div><div class="item-main"><div class="item-title">Total Blinks</div></div><div class="item-val" id="est-blinks">-</div></div>
     `;
     content.appendChild(subBody.container);
@@ -959,8 +970,8 @@ function renderNameFacts() {
     const list = document.createElement('div');
     list.className = 'data-list';
     list.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Global Pop. @ Birth</div></div><div class="item-val">~${(8.1 - (age * 0.085)).toFixed(1)}B</div></div>
-        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">People Older</div></div><div class="item-val">~${(4.5 - (age * 0.05)).toFixed(1)}B</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Global Pop. @ Birth</div></div><div class="item-val">~${decimal1.format(8.1 - (age * 0.085))}B</div></div>
+        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">People Older</div></div><div class="item-val">~${decimal1.format(4.5 - (age * 0.05))}B</div></div>
         <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Name Frequency (${country})</div></div><div class="item-val">~1/2,500</div></div>
         <div class="list-item"><div class="item-num">04</div><div class="item-main"><div class="item-title">Born Same Day</div></div><div class="item-val">~365k</div></div>
         <div class="list-item"><div class="item-num">05</div><div class="item-main"><div class="item-title">Name Popularity (Birth)</div></div><div class="item-val">#${(state.user.name.length * 7 % 100) + 1}</div></div>
@@ -1031,11 +1042,11 @@ function renderTopMedia() {
 function renderGlobalStanding() {
     const { container, content } = createCollapsibleSection('GLOBAL STANDING');
     const age = calculateAge(state.user.dob).years;
-    const percentile = Math.min(99, Math.max(1, age * 1.2)).toFixed(1);
+    const percentile = Math.min(99, Math.max(1, age * 1.2));
     const list = document.createElement('div');
     list.className = 'data-list';
     list.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Age Percentile</div></div><div class="item-val">Older than ${percentile}%</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Age Percentile</div></div><div class="item-val">Older than ${decimal1.format(percentile)}%</div></div>
         <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">Global Human Rank</div></div><div class="item-val">~${formatLarge(8e9 * (1 - percentile/100))}</div></div>
     `;
     content.appendChild(list);
@@ -1082,12 +1093,12 @@ function renderEarthFacts() {
 function renderEconomyFacts() {
     const { container, content } = createCollapsibleSection('ECONOMY FACTS');
     const age = calculateAge(state.user.dob).years;
-    const inflationFactor = Math.pow(1.03, age).toFixed(2);
+    const inflationFactor = Math.pow(1.03, age);
     const list = document.createElement('div');
     list.className = 'data-list';
     list.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Inflation Multiplier</div></div><div class="item-val">${inflationFactor}x</div></div>
-        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">$1.00 then value</div></div><div class="item-val">$${inflationFactor} today</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Inflation Multiplier</div></div><div class="item-val">${decimal2.format(inflationFactor)}x</div></div>
+        <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">$1.00 then value</div></div><div class="item-val">$${decimal2.format(inflationFactor)} today</div></div>
     `;
     content.appendChild(list);
     elements.resultsSection.appendChild(container);
@@ -1133,9 +1144,9 @@ function renderEcoFacts() {
     const list = document.createElement('div');
     list.className = 'data-list';
     list.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Carbon Footprint</div></div><div class="item-val">~${(age * 4.8).toFixed(1)} Tonnes CO2</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Carbon Footprint</div></div><div class="item-val">~${decimal1.format(age * 4.8)} Tonnes CO2</div></div>
         <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">Waste Produced</div></div><div class="item-val">~${formatLarge(age * 700)} kg</div></div>
-        <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Offset Trees Required</div></div><div class="item-val">~${(age * 25).toLocaleString()} trees</div></div>
+        <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Offset Trees Required</div></div><div class="item-val">~${integer.format(age * 25)} trees</div></div>
     `;
     content.appendChild(list);
     elements.resultsSection.appendChild(container);
@@ -1147,7 +1158,7 @@ function renderPowerFacts() {
     const list = document.createElement('div');
     list.className = 'data-list';
     list.innerHTML = `
-        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Total Energy Expended</div></div><div class="item-val">~${(days * 8.4).toLocaleString()} MJ</div></div>
+        <div class="list-item"><div class="item-num">01</div><div class="item-main"><div class="item-title">Total Energy Expended</div></div><div class="item-val">~${integer.format(days * 8.4)} MJ</div></div>
         <div class="list-item"><div class="item-num">02</div><div class="item-main"><div class="item-title">Steps Taken</div></div><div class="item-val">~${formatLarge(days * 5000)}</div></div>
         <div class="list-item"><div class="item-num">03</div><div class="item-main"><div class="item-title">Heart Mechanical Work</div></div><div class="item-val">~${formatLarge(days * 100000)} Joules</div></div>
     `;
@@ -1266,7 +1277,11 @@ function getEraData(year) {
 // --- Utils ---
 
 function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+    const diff = Date.now() - new Date(dobStr).getTime();
+    return calculateAgeFromDiff(diff);
+}
+
+function calculateAgeFromDiff(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -1275,36 +1290,51 @@ function calculateAge(dobStr) {
 }
 
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    if (!state.user.dob) return;
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+    const dobTime = new Date(state.user.dob).getTime();
+    const bornDay = new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+
+    // Performance: Local cache for the update loop to avoid state object lookups
+    const cache = state.domCache;
+    const update = (id, val) => {
+        if (!cache[id]) cache[id] = document.getElementById(id);
+        const el = cache[id];
+        if (el && el.textContent != val) el.textContent = val;
+    };
+
+    const tick = () => {
+        const now = Date.now();
+        const diff = now - dobTime;
+        const age = calculateAgeFromDiff(diff);
+
+        update('val-seconds', integer.format(age.seconds));
+        update('val-years', integer.format(age.years));
+        update('val-months', integer.format(diff / 2629800000));
+        update('val-weeks', integer.format(diff / 604800000));
+        update('val-days', integer.format(diff / 86400000));
+        update('val-hours', integer.format(diff / 3600000));
+        update('val-minutes', integer.format(age.minutes));
+        update('val-born-day', bornDay);
 
         const mins = diff / 60000, days = diff / 86400000;
         update('est-heart', formatLarge(mins * 72));
         update('est-breaths', formatLarge(mins * 14));
         update('est-sleep', formatLarge(days * 8));
         update('est-eat', formatLarge(days * 1.5));
-
         update('est-blinks', formatLarge(days * 15 * 60 * 16));
-    }, 1000);
+    };
+
+    // Performance: Initial tick to prevent empty state before first interval
+    tick();
+    state.updateInterval = setInterval(tick, 1000);
 }
 
 function formatLarge(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    if (num >= 1e9) return decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return decimal1.format(num / 1e6) + 'M';
+    if (num >= 1e3) return decimal1.format(num / 1e3) + 'k';
+    return integer.format(num);
 }
 
 function getZodiac(date) {
@@ -1352,7 +1382,4 @@ async function generatePDF() {
         showNotification('PDF READY');
     });
 }
-
-</script>
-</body>
-</html>
+</script></body></html>

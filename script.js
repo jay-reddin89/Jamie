@@ -3,8 +3,15 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    domCache: {},
+    updateInterval: null
 };
+
+// --- Performance Optimized Formatters ---
+const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const decimal1 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const decimal2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const elements = {
     inputSection: document.getElementById('input-section'),
@@ -199,6 +206,10 @@ function renderResults() {
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
 
+    // Performance: Clear existing interval and reset DOM cache for re-render
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    state.domCache = {};
+
     // Profile Panel
     const profile = document.createElement('div');
     profile.className = 'card profile-card';
@@ -273,9 +284,9 @@ function renderLiveStats() {
         { label: 'DAYS ELAPSED', id: 'val-days', value: '-' },
         { label: 'HOURS ELAPSED', id: 'val-hours', value: '-' },
         { label: 'MINUTES ELAPSED', id: 'val-minutes', value: '-' },
-        { label: 'Hair Grown', value: `~${(totalDays * 0.035).toFixed(1)}m`, subtitle: 'BIOMETRIC MILESTONE' },
-        { label: 'Nails Grown', value: `~${(totalDays * 0.01).toFixed(1)}cm`, subtitle: 'BIOMETRIC MILESTONE' },
-        { label: 'Skin Shed', value: `~${(calculateAge(state.user.dob).years * 0.7).toFixed(1)}kg`, subtitle: 'BIOMETRIC MILESTONE' },
+        { label: 'Hair Grown', value: `~${decimal1.format(totalDays * 0.035)}m`, subtitle: 'BIOMETRIC MILESTONE' },
+        { label: 'Nails Grown', value: `~${decimal1.format(totalDays * 0.01)}cm`, subtitle: 'BIOMETRIC MILESTONE' },
+        { label: 'Skin Shed', value: `~${decimal1.format(calculateAge(state.user.dob).years * 0.7)}kg`, subtitle: 'BIOMETRIC MILESTONE' },
         { label: 'Total Blinks', id: 'est-blinks', value: '-', subtitle: 'BIOMETRIC MILESTONE' },
         { label: 'HEARTBEATS', id: 'est-heart', value: '-', subtitle: 'BIOMETRIC MILESTONE' },
         { label: 'BREATHS', id: 'est-breaths', value: '-', subtitle: 'BIOMETRIC MILESTONE' },
@@ -293,8 +304,8 @@ function renderNameFacts() {
     const country = state.user.country || 'Global';
 
     content.appendChild(createDataList([
-        { label: 'Global Pop. @ Birth', value: `~${(8.1 - (age * 0.085)).toFixed(1)}B` },
-        { label: 'People Older', value: `~${(4.5 - (age * 0.05)).toFixed(1)}B` },
+        { label: 'Global Pop. @ Birth', value: `~${decimal1.format(8.1 - (age * 0.085))}B` },
+        { label: 'People Older', value: `~${decimal1.format(4.5 - (age * 0.05))}B` },
         { label: `Name Frequency (${country})`, value: '~1/2,500' },
         { label: 'Born Same Day', value: '~365k' },
         { label: 'Name Popularity (Birth)', value: `#${(state.user.name.length * 7 % 100) + 1}` },
@@ -365,10 +376,10 @@ function renderTopMedia() {
 function renderGlobalStanding() {
     const { container, content } = createCollapsibleSection('GLOBAL STANDING');
     const age = calculateAge(state.user.dob).years;
-    const percentile = Math.min(99, Math.max(1, age * 1.2)).toFixed(1);
+    const percentile = Math.min(99, Math.max(1, age * 1.2));
 
     content.appendChild(createDataList([
-        { label: 'Age Percentile', value: `Older than ${percentile}%` },
+        { label: 'Age Percentile', value: `Older than ${decimal1.format(percentile)}%` },
         { label: 'Global Human Rank', value: `~${formatLarge(8e9 * (1 - percentile/100))}` }
     ]));
 
@@ -413,11 +424,11 @@ function renderEarthFacts() {
 function renderEconomyFacts() {
     const { container, content } = createCollapsibleSection('ECONOMY FACTS');
     const age = calculateAge(state.user.dob).years;
-    const inflationFactor = Math.pow(1.03, age).toFixed(2);
+    const inflationFactor = Math.pow(1.03, age);
 
     content.appendChild(createDataList([
-        { label: 'Inflation Multiplier', value: `${inflationFactor}x` },
-        { label: '$1.00 then value', value: `$${inflationFactor} today` }
+        { label: 'Inflation Multiplier', value: `${decimal2.format(inflationFactor)}x` },
+        { label: '$1.00 then value', value: `$${decimal2.format(inflationFactor)} today` }
     ]));
 
     elements.resultsSection.appendChild(container);
@@ -465,9 +476,9 @@ function renderEcoFacts() {
     const age = calculateAge(state.user.dob).years;
 
     content.appendChild(createDataList([
-        { label: 'Carbon Footprint', value: `~${(age * 4.8).toFixed(1)} Tonnes CO2` },
+        { label: 'Carbon Footprint', value: `~${decimal1.format(age * 4.8)} Tonnes CO2` },
         { label: 'Waste Produced', value: `~${formatLarge(age * 700)} kg` },
-        { label: 'Offset Trees Required', value: `~${(age * 25).toLocaleString()} trees` }
+        { label: 'Offset Trees Required', value: `~${integer.format(age * 25)} trees` }
     ]));
 
     elements.resultsSection.appendChild(container);
@@ -478,7 +489,7 @@ function renderPowerFacts() {
     const days = calculateAge(state.user.dob).years * 365;
 
     content.appendChild(createDataList([
-        { label: 'Total Energy Expended', value: `~${(days * 8.4).toLocaleString()} MJ` },
+        { label: 'Total Energy Expended', value: `~${integer.format(days * 8.4)} MJ` },
         { label: 'Steps Taken', value: `~${formatLarge(days * 5000)}` },
         { label: 'Heart Mechanical Work', value: `~${formatLarge(days * 100000)} Joules` }
     ]));
@@ -596,7 +607,11 @@ function getEraData(year) {
 // --- Utils ---
 
 function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+    const diff = Date.now() - new Date(dobStr).getTime();
+    return calculateAgeFromDiff(diff);
+}
+
+function calculateAgeFromDiff(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -605,36 +620,51 @@ function calculateAge(dobStr) {
 }
 
 function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    if (!state.user.dob) return;
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+    const dobTime = new Date(state.user.dob).getTime();
+    const bornDay = new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+
+    // Performance: Local cache for the update loop to avoid state object lookups
+    const cache = state.domCache;
+    const update = (id, val) => {
+        if (!cache[id]) cache[id] = document.getElementById(id);
+        const el = cache[id];
+        if (el && el.textContent != val) el.textContent = val;
+    };
+
+    const tick = () => {
+        const now = Date.now();
+        const diff = now - dobTime;
+        const age = calculateAgeFromDiff(diff);
+
+        update('val-seconds', integer.format(age.seconds));
+        update('val-years', integer.format(age.years));
+        update('val-months', integer.format(diff / 2629800000));
+        update('val-weeks', integer.format(diff / 604800000));
+        update('val-days', integer.format(diff / 86400000));
+        update('val-hours', integer.format(diff / 3600000));
+        update('val-minutes', integer.format(age.minutes));
+        update('val-born-day', bornDay);
 
         const mins = diff / 60000, days = diff / 86400000;
         update('est-heart', formatLarge(mins * 72));
         update('est-breaths', formatLarge(mins * 14));
         update('est-sleep', formatLarge(days * 8));
         update('est-eat', formatLarge(days * 1.5));
-
         update('est-blinks', formatLarge(days * 15 * 60 * 16));
-    }, 1000);
+    };
+
+    // Performance: Initial tick to prevent empty state before first interval
+    tick();
+    state.updateInterval = setInterval(tick, 1000);
 }
 
 function formatLarge(num) {
-    if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-    if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
-    if (num >= 1e3) return (num / 1e3).toFixed(1) + 'k';
-    return Math.floor(num).toLocaleString();
+    if (num >= 1e9) return decimal2.format(num / 1e9) + 'B';
+    if (num >= 1e6) return decimal1.format(num / 1e6) + 'M';
+    if (num >= 1e3) return decimal1.format(num / 1e3) + 'k';
+    return integer.format(num);
 }
 
 function getZodiac(date) {
