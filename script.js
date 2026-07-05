@@ -3,7 +3,8 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    sectionCounter: 0
 };
 
 const elements = {
@@ -150,19 +151,29 @@ function createDataList(items) {
 }
 
 function createCollapsibleSection(label, isCollapsed = true) {
+    const id = ++state.sectionCounter;
     const container = document.createElement('div');
     container.className = 'collapsible-section';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.id = `h-sec-${id}`;
     header.className = 'section-label flex-row align-center pointer justify-between';
-    header.style.margin = '24px 16px 8px'; // Keeping some margins that were original
+    header.style.margin = '24px 16px 8px';
+    header.style.width = 'calc(100% - 32px)';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', `c-sec-${id}`);
     header.innerHTML = `<span>${label}</span> <span class="toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = `c-sec-${id}`;
     content.className = 'section-content' + (isCollapsed ? ' hidden' : '');
+    content.setAttribute('role', 'region');
+    content.setAttribute('aria-labelledby', `h-sec-${id}`);
 
     header.addEventListener('click', () => {
         const hidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !hidden);
         header.querySelector('.toggle-arrow').textContent = hidden ? '[+]' : '[-]';
     });
 
@@ -172,19 +183,29 @@ function createCollapsibleSection(label, isCollapsed = true) {
 }
 
 function createCollapsibleSubSection(label, isCollapsed = true) {
+    const id = ++state.sectionCounter;
     const container = document.createElement('div');
     container.className = 'form-field-wrapper';
 
-    const header = document.createElement('div');
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.id = `h-sub-${id}`;
     header.className = 'sub-label pointer flex-row justify-between';
     header.style.color = 'var(--accent-amber)';
+    header.style.width = '100%';
+    header.setAttribute('aria-expanded', !isCollapsed);
+    header.setAttribute('aria-controls', `c-sub-${id}`);
     header.innerHTML = `<span>${label}</span> <span class="sub-toggle-arrow">${isCollapsed ? '[+]' : '[-]'}</span>`;
 
     const content = document.createElement('div');
+    content.id = `c-sub-${id}`;
     content.className = isCollapsed ? 'hidden' : '';
+    content.setAttribute('role', 'region');
+    content.setAttribute('aria-labelledby', `h-sub-${id}`);
 
     header.addEventListener('click', () => {
         const hidden = content.classList.toggle('hidden');
+        header.setAttribute('aria-expanded', !hidden);
         header.querySelector('.sub-toggle-arrow').textContent = hidden ? '[+]' : '[-]';
     });
 
@@ -196,6 +217,7 @@ function createCollapsibleSubSection(label, isCollapsed = true) {
 // --- Main Results Renderer ---
 
 function renderResults() {
+    state.sectionCounter = 0;
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
 
