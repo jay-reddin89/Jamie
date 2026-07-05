@@ -138,6 +138,14 @@ header {
     margin: 24px 16px 8px;
     font-weight: var(--md-font-weight-semibold);
     text-transform: uppercase;
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: var(--md-font-family);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 
 /* Profile Card */
@@ -172,6 +180,14 @@ header {
     color: var(--md-sys-color-on-surface-variant);
     text-transform: uppercase;
     font-weight: var(--md-font-weight-medium);
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    font-family: var(--md-font-family);
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
 }
 
 .location-label {
