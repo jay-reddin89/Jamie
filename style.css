@@ -140,6 +140,27 @@ header {
     text-transform: uppercase;
 }
 
+button.section-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    width: calc(100% - 32px);
+    cursor: pointer;
+    font-family: inherit;
+}
+
+button.sub-label {
+    background: none;
+    border: none;
+    padding: 0;
+    text-align: left;
+    width: calc(100% - 32px);
+    cursor: pointer;
+    font-family: inherit;
+    margin: 12px 16px;
+}
+
 /* Profile Card */
 .profile-card {
     display: flex;
@@ -167,6 +188,7 @@ header {
     color: var(--md-sys-color-on-surface);
 }
 
+.sub-label,
 .profile-details .sub-label {
     font-size: 0.75rem;
     color: var(--md-sys-color-on-surface-variant);
