@@ -14,6 +14,28 @@ let userData = {
 
 let updateInterval = null;
 let isInitialized = false;
+let domCache = {};
+
+// Pre-instantiated formatters for high-performance numeric presentation
+const formatters = {
+    integer: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
+    decimal1: new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    decimal2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+};
+
+/**
+ * Updates an element's textContent with loose dirty checking and automatic caching.
+ * Reduces DOM thrashing in high-frequency update loops.
+ */
+function updateElement(id, val) {
+    if (!domCache[id]) {
+        domCache[id] = document.getElementById(id);
+    }
+    const el = domCache[id];
+    if (el && el.textContent != val) {
+        el.textContent = val;
+    }
+}
 
 // ==========================================
 // INITIALIZATION
@@ -165,6 +187,7 @@ function showOnboarding() {
 function showDashboard() {
     document.getElementById('onboarding-screen').classList.remove('active');
     document.getElementById('dashboard-screen').classList.add('active');
+    domCache = {}; // Clear stale DOM references
     populateDashboard();
 }
 
@@ -209,21 +232,20 @@ function startLiveCounters() {
 
 function updateLiveCounters() {
     if (!userData.dob) return;
-    const age = calculateAge(userData.dob);
+    const now = Date.now();
+    const diff = now - userData.dob;
+    const age = calculateAgeFromDiff(diff);
 
-    document.getElementById('counter-years').textContent = formatNumber(age.years);
-    document.getElementById('counter-months').textContent = formatNumber(age.months);
-    document.getElementById('counter-weeks').textContent = formatNumber(age.weeks);
-    document.getElementById('counter-days').textContent = formatNumber(age.days);
-    document.getElementById('counter-hours').textContent = formatNumber(age.hours);
-    document.getElementById('counter-minutes').textContent = formatNumber(age.minutes);
-    document.getElementById('counter-seconds').textContent = formatNumber(age.seconds);
+    updateElement('counter-years', formatters.integer.format(age.years));
+    updateElement('counter-months', formatters.integer.format(age.months));
+    updateElement('counter-weeks', formatters.integer.format(age.weeks));
+    updateElement('counter-days', formatters.integer.format(age.days));
+    updateElement('counter-hours', formatters.integer.format(age.hours));
+    updateElement('counter-minutes', formatters.integer.format(age.minutes));
+    updateElement('counter-seconds', formatters.integer.format(age.seconds));
 }
 
-function calculateAge(birthDate) {
-    const now = new Date();
-    const diff = now - birthDate;
-
+function calculateAgeFromDiff(diff) {
     const seconds = Math.floor(diff / 1000);
     const minutes = Math.floor(seconds / 60);
     const hours = Math.floor(minutes / 60);
@@ -235,20 +257,26 @@ function calculateAge(birthDate) {
     return { years, months, weeks, days, hours, minutes, seconds };
 }
 
+function calculateAge(birthDate) {
+    const now = new Date();
+    const diff = now - birthDate;
+    return calculateAgeFromDiff(diff);
+}
+
 // ==========================================
 // LIFETIME STATISTICS
 // ==========================================
 function updateLifetimeStats() {
     if (!userData.dob) return;
-    const diff = new Date() - userData.dob;
+    const diff = Date.now() - userData.dob;
     const mins = diff / 60000;
     const days = diff / 86400000;
 
-    document.getElementById('stat-heartbeats').textContent = formatLargeNumber(Math.floor(mins * 72));
-    document.getElementById('stat-breaths').textContent = formatLargeNumber(Math.floor(mins * 14));
-    document.getElementById('stat-sleep').textContent = formatLargeNumber(Math.floor(days * 8));
-    document.getElementById('stat-meals').textContent = formatLargeNumber(Math.floor(days * 1.5));
-    document.getElementById('stat-blinks').textContent = formatLargeNumber(Math.floor(days * 15 * 60 * 16));
+    updateElement('stat-heartbeats', formatLargeNumber(Math.floor(mins * 72)));
+    updateElement('stat-breaths', formatLargeNumber(Math.floor(mins * 14)));
+    updateElement('stat-sleep', formatLargeNumber(Math.floor(days * 8)));
+    updateElement('stat-meals', formatLargeNumber(Math.floor(days * 1.5)));
+    updateElement('stat-blinks', formatLargeNumber(Math.floor(days * 14400))); // 15 blinks/min * 60 * 16 awake hours
 }
 
 // ==========================================

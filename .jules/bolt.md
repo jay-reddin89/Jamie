@@ -1,0 +1,3 @@
+## 2026-07-07 - Optimized High-Frequency Dashboard Updates
+**Learning:** Performance in high-frequency update loops (e.g., 1s intervals) is heavily impacted by redundant DOM lookups and repeated object instantiation (like `new Date()`). Caching DOM references and hoisting static calculations outside the loop significantly reduces execution time. Loose dirty checking (`el.textContent != val`) further prevents unnecessary DOM thrashing.
+**Action:** Always implement a central `updateElement` helper with integrated DOM caching and dirty checking for live counters. Pre-instantiate formatters and hoist static temporal strings outside update intervals.
