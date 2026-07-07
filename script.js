@@ -3,8 +3,30 @@ const state = {
     settings: {
         sections: ['realtime', 'facts', 'livedthrough', 'top', 'standing', 'astronomical', 'transit', 'economic', 'tech', 'network', 'eco', 'power', 'knowledge']
     },
-    isPuterSignedIn: false
+    isPuterSignedIn: false,
+    domCache: {}
 };
+
+// Pre-instantiated formatters for high-performance numeric presentation
+const formatters = {
+    integer: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }),
+    decimal1: new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    decimal2: new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+};
+
+/**
+ * Updates an element's textContent with loose dirty checking and automatic caching.
+ * Reduces DOM thrashing in high-frequency update loops.
+ */
+function updateElement(id, val) {
+    if (!state.domCache[id]) {
+        state.domCache[id] = document.getElementById(id);
+    }
+    const el = state.domCache[id];
+    if (el && el.textContent != val) {
+        el.textContent = val;
+    }
+}
 
 const elements = {
     inputSection: document.getElementById('input-section'),
@@ -198,6 +220,7 @@ function createCollapsibleSubSection(label, isCollapsed = true) {
 function renderResults() {
     const sections = state.settings.sections;
     elements.resultsSection.innerHTML = '';
+    state.domCache = {}; // Clear stale DOM references
 
     // Profile Panel
     const profile = document.createElement('div');
@@ -595,8 +618,7 @@ function getEraData(year) {
 
 // --- Utils ---
 
-function calculateAge(dobStr) {
-    const diff = new Date() - new Date(dobStr);
+function calculateAgeFromDiff(diff) {
     return {
         years: Math.floor(diff / 31557600000),
         minutes: Math.floor(diff / 60000),
@@ -604,30 +626,42 @@ function calculateAge(dobStr) {
     };
 }
 
-function startLiveUpdates() {
-    setInterval(() => {
-        if (!state.user.dob) return;
-        const diff = new Date() - new Date(state.user.dob);
-        const age = calculateAge(state.user.dob);
-        const update = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+function calculateAge(dobStr) {
+    const diff = new Date() - new Date(dobStr);
+    return calculateAgeFromDiff(diff);
+}
 
-        update('val-seconds', Math.floor(diff / 1000).toLocaleString());
-        update('val-years', age.years);
-        update('val-months', Math.floor(diff / 2629800000).toLocaleString());
-        update('val-weeks', Math.floor(diff / 604800000).toLocaleString());
-        update('val-days', Math.floor(diff / 86400000).toLocaleString());
-        update('val-hours', Math.floor(diff / 3600000).toLocaleString());
-        update('val-minutes', age.minutes.toLocaleString());
-        update('val-born-day', new Date(state.user.dob).toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase());
+function startLiveUpdates() {
+    if (!state.user.dob) return;
+    const dob = new Date(state.user.dob);
+    const bornDay = dob.toLocaleDateString('en-US', { weekday: 'long' }).toUpperCase();
+
+    // Trigger initial update synchronously to avoid 1s 'dash' or empty state
+    const performUpdate = () => {
+        const now = Date.now();
+        const diff = now - dob;
+        const age = calculateAgeFromDiff(diff);
+
+        updateElement('val-seconds', formatters.integer.format(Math.floor(diff / 1000)));
+        updateElement('val-years', age.years);
+        updateElement('val-months', formatters.integer.format(Math.floor(diff / 2629800000)));
+        updateElement('val-weeks', formatters.integer.format(Math.floor(diff / 604800000)));
+        updateElement('val-days', formatters.integer.format(Math.floor(diff / 86400000)));
+        updateElement('val-hours', formatters.integer.format(Math.floor(diff / 3600000)));
+        updateElement('val-minutes', formatters.integer.format(age.minutes));
+        updateElement('val-born-day', bornDay);
 
         const mins = diff / 60000, days = diff / 86400000;
-        update('est-heart', formatLarge(mins * 72));
-        update('est-breaths', formatLarge(mins * 14));
-        update('est-sleep', formatLarge(days * 8));
-        update('est-eat', formatLarge(days * 1.5));
+        updateElement('est-heart', formatLarge(mins * 72));
+        updateElement('est-breaths', formatLarge(mins * 14));
+        updateElement('est-sleep', formatLarge(days * 8));
+        updateElement('est-eat', formatLarge(days * 1.5));
+        updateElement('est-blinks', formatLarge(days * 14400)); // 15 blinks/min * 60 * 16 awake hours
+    };
 
-        update('est-blinks', formatLarge(days * 15 * 60 * 16));
-    }, 1000);
+    performUpdate();
+    if (state.updateInterval) clearInterval(state.updateInterval);
+    state.updateInterval = setInterval(performUpdate, 1000);
 }
 
 function formatLarge(num) {
