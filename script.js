@@ -11,6 +11,7 @@ const elements = {
     loadingSection: document.getElementById('loading-section'),
     resultsSection: document.getElementById('results-section'),
     settingsModal: document.getElementById('settings-modal'),
+    onboardingForm: document.getElementById('onboarding-form'),
     saveUserBtn: document.getElementById('save-user-btn'),
     generateBtn: document.getElementById('generate-btn'),
     settingsBtn: document.getElementById('settings-btn'),
@@ -25,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setupEventListeners() {
-    elements.saveUserBtn.addEventListener('click', saveUserData);
+    elements.onboardingForm.addEventListener('submit', saveUserData);
     elements.generateBtn.addEventListener('click', startGeneration);
     elements.settingsBtn.addEventListener('click', () => toggleModal(elements.settingsModal, true));
     document.getElementById('settings-cancel-btn').addEventListener('click', () => toggleModal(elements.settingsModal, false));
@@ -56,7 +57,8 @@ function loadUserData() {
     }
 }
 
-function saveUserData() {
+function saveUserData(e) {
+    if (e) e.preventDefault();
     state.user.name = document.getElementById('user-name').value;
     state.user.dob = document.getElementById('user-dob').value;
     state.user.country = document.getElementById('user-country').value;
